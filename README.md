@@ -86,6 +86,10 @@ Pushes to `main` run `.github/workflows/build.yml` (typecheck, tests, then push
 `ghcr.io/nilsan/cnc-facing`). The image runs as the `cnc-facing` stack in Komodo
 on bf.nottseter.no, using `deploy/docker-compose.yml`, behind Caddy.
 
+## Support
+
+cnc-facing is free and open source. If it saved you time or a ruined workpiece, you can [buy me a coffee on Ko-fi](https://ko-fi.com/nilsan). It is never expected, and always appreciated.
+
 ## License
 
 [Mozilla Public License 2.0](LICENSE).
