@@ -301,3 +301,14 @@ for (const u of urls) console.log(`  ${u}`);
 if (!urls.length) {
   console.log("  (no local IPv4 address is inside the allowlist — check CNC_FACING_ALLOW)");
 }
+
+// Docker stops a container with SIGTERM. In the image bun is PID 1, and the
+// kernel gives PID 1 no default signal actions: without this handler SIGTERM
+// is ignored and Docker SIGKILLs the server after its 10 s grace period.
+function shutdown(signal: string): void {
+  console.log(`received ${signal}, shutting down`);
+  server.stop(true);
+  process.exit(0);
+}
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));

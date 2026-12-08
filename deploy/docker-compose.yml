@@ -9,6 +9,9 @@ services:
   facing:
     image: ghcr.io/nilsan/cnc-facing:${FACING_VERSION:-latest}
     restart: unless-stopped
+    # tini as PID 1 forwards Docker's SIGTERM, so the server stops at once
+    # (it also handles SIGTERM itself; this is the safety net).
+    init: true
     expose:
       - "3117"
     networks:

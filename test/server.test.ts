@@ -158,3 +158,17 @@ describe("limits", () => {
     s.proc.kill();
   }, 30_000);
 });
+
+describe("shutdown", () => {
+  // In the container bun is PID 1, which ignores SIGTERM unless the server
+  // handles it; Docker would then SIGKILL it after 10 s.
+  test("SIGTERM stops the server within 2 s, exit code 0", async () => {
+    const s = await start({ CNC_FACING_ALLOW: "127.0.0.0/8,::1/128" });
+    running.push(s);
+    const t0 = performance.now();
+    s.proc.kill("SIGTERM");
+    const code = await s.proc.exited;
+    expect(performance.now() - t0).toBeLessThan(2000);
+    expect(code).toBe(0);
+  }, 20_000);
+});
