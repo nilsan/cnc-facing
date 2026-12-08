@@ -8,6 +8,8 @@ name: facing
 services:
   facing:
     image: ghcr.io/nilsan/cnc-facing:${FACING_VERSION:-latest}
+    mem_limit: 256m
+    cpus: 0.5
     restart: unless-stopped
     # tini as PID 1 forwards Docker's SIGTERM, so the server stops at once
     # (it also handles SIGTERM itself; this is the safety net).
