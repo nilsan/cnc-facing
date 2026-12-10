@@ -43,21 +43,21 @@ describe("the preamble and trailer", () => {
     // looked wrong it was the air-assist hose, not the G-code, and a reordering
     // tried as a guess was reverted.
     expect(at("M331")).toBeGreaterThan(-1);
-    expect(at("M331")).toBeLessThan(at("T1 M6"));
+    expect(at("M331")).toBeLessThan(at("T32 M6"));
     expect(at("M332")).toBeGreaterThan(at("M5"));
   });
 
-  test("T1 M6 is one line, in that word order", () => {
+  test("T32 M6 is one line, in that word order", () => {
     // Split across two lines the controller aborts mid-job and loses its
     // levelling heightmap.
-    expect(lines.filter((l) => /\bM6\b/.test(l))).toEqual(["T1 M6"]);
-    expect(lines.some((l) => l.trim() === "T1" || l.trim() === "M6")).toBe(false);
+    expect(lines.filter((l) => /\bM6\b/.test(l))).toEqual(["T32 M6"]);
+    expect(lines.some((l) => l.trim() === "T32" || l.trim() === "M6")).toBe(false);
   });
 
   test("no job ever writes M6 T<n>: every tool change is T<n> M6", () => {
     // M6 T1 blanks the controller's preview and stops the laser trace at the
     // work origin, silently (load tests 05 and 31, 2026-09-24). Every
-    // material, bit, mode and pattern, with and without the chamfer's T2.
+    // material, bit, mode and pattern, with and without the chamfer's T25.
     let changes = 0;
     for (const material of MATERIAL_IDS) {
       for (const mode of ["general", "finish"] as const) {

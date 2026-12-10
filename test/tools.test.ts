@@ -7,8 +7,12 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MATERIALS, MATERIAL_IDS, MAX_FEEDRATE, resolve } from "../src/materials.ts";
-import { buildJob, filenameFor } from "../src/gcode.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { CHAMFER_90, MATERIALS, MATERIAL_IDS, MAX_FEEDRATE, resolve } from "../src/materials.ts";
+import { buildJob, filenameFor, writeGcode } from "../src/gcode.ts";
+import { checkGcode } from "../src/check.ts";
 import { validate, type JobRequest } from "../src/validate.ts";
 
 const REQ = { width: 80, height: 60, depth: 0.3, material: "mdf", stepover: 0.45 } as const;
@@ -134,5 +138,77 @@ describe("nothing is derived", () => {
     expect(build().summary.derived).toBe(false);
     expect(build().summary.warnings.some((x) => x.text.includes("derived, not published")))
       .toBe(false);
+  });
+});
+
+/**
+ * Tool numbers are the bits' fixed numbers from the shared parts inventory
+ * (~/src/inventory/inventory.yaml, the `tools:` field), not a per-file T1/T2:
+ * T32 is the 3.175x12mm single flute (Metal), T25 the 90° chamfering bit.
+ * Pinned here so a refactor cannot slip back to T1/T2, which would light the
+ * wrong number on the LED strip and disagree with the label on the holder.
+ */
+describe("tool numbers come from the inventory", () => {
+  const FLAT = 32;
+  const CHAMFER = 25;
+
+  /** Every tool number the file names, wherever it names one. */
+  function numbersIn(lines: string[]): number[] {
+    const found: number[] = [];
+    for (const l of lines) {
+      for (const re of [/^T(\d+) M6$/, /^;@MKR\|TOOL\|number=(\d+)\|/, /\|tool_number=(\d+)\|/, /\|name=\[T(\d+)\]/, /^; T(\d+)-/, /^\(Then T(\d+):/]) {
+        const m = l.match(re);
+        if (m) found.push(Number(m[1]));
+      }
+    }
+    return found;
+  }
+
+  test("the table carries them", () => {
+    for (const id of MATERIAL_IDS) {
+      expect(MATERIALS[id].tools.map((t) => t.tool.number)).toEqual([FLAT]);
+      expect(MATERIALS[id].chamfer.tool.number).toBe(CHAMFER);
+    }
+  });
+
+  test("every T-number in a facing job is T32, in every place it appears", () => {
+    const r = build();
+    expect(r.lines.filter((l) => / M6$/.test(l))).toEqual([`T${FLAT} M6`]);
+    const n = numbersIn(r.lines);
+    // TOOL, TOOLPATH tool_number and [T32] name, the "; T32-" comment, T32 M6.
+    expect(n.length).toBe(5);
+    expect(new Set(n)).toEqual(new Set([FLAT]));
+    expect(r.summary.toolNumber).toBe(FLAT);
+  });
+
+  test("with the chamfer, T32 then T25, and nothing else", () => {
+    for (const material of MATERIAL_IDS) {
+      const r = build({ material, width: 45, height: 45, depth: 0.1, overhang: true, chamfer: 0.2 });
+      expect(r.lines.filter((l) => / M6$/.test(l))).toEqual([`T${FLAT} M6`, `T${CHAMFER} M6`]);
+      expect(new Set(numbersIn(r.lines))).toEqual(new Set([FLAT, CHAMFER]));
+      // TOOLPATH's own number stays the job's sequence, 1 then 2.
+      expect(r.lines).toContain(`;@MKR|TOOLPATH|number=1|tool_number=${FLAT}|name=[T${FLAT}]Face 45x45`);
+      expect(r.lines).toContain(`;@MKR|TOOLPATH|number=2|tool_number=${CHAMFER}|name=[T${CHAMFER}]Chamfer 0.2mm`);
+      expect(r.summary.chamfer?.toolNumber).toBe(CHAMFER);
+    }
+  });
+
+  test("and the checker reads them back cleanly: both declared, both matched to Makera's bits", () => {
+    const r = build({ material: "aluminium", width: 45, height: 45, depth: 0.1, overhang: true, chamfer: 0.2 });
+    const report = checkGcode(writeGcode(r.lines), "job.nc");
+    expect(report.verdict).toBe("ok");
+    expect(report.stats.toolChanges).toEqual([FLAT, CHAMFER]);
+    expect(report.findings.map((f) => f.code)).not.toContain("tool-undeclared");
+    expect(report.bits.map((b) => b.tool).sort()).toEqual([CHAMFER, FLAT]);
+    expect(report.bits.every((b) => !b.unmatched)).toBe(true);
+  });
+
+  // The inventory is outside this repo (and not in the container), so this
+  // cross-check runs only where it exists: the workshop machine.
+  const INVENTORY = join(homedir(), "src/inventory/inventory.yaml");
+  test.skipIf(!existsSync(INVENTORY))("and match the inventory file itself", () => {
+    const yaml = readFileSync(INVENTORY, "utf8");
+    expect(yaml).toMatch(new RegExp(`\\{t: ${FLAT}, size: "3\\.175x12 mm", kind: single-flute, d: 3\\.175\\}`));
+    expect(yaml).toMatch(new RegExp(`\\{t: ${CHAMFER}, size: "90°", kind: chamfer, angle: ${CHAMFER_90.halfAngle * 2}\\}`));
   });
 });

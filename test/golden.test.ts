@@ -46,8 +46,10 @@ describe("golden: reference script 80 x 60 x 0.3 MDF", () => {
 
   test("every motion line is identical, once the repeated G words are dropped", () => {
     // The script writes a G word on every line; since 0.10.0 this app writes
-    // modal motion (see modalise). Nothing else may differ.
-    expect(ours).toEqual(modalise(reference));
+    // modal motion (see modalise). The script also changes to T1; this app
+    // changes to the bit's inventory number, T32 (materials.ts, Tool.number).
+    // Nothing else may differ.
+    expect(ours).toEqual(modalise(reference).map((l) => (l === "T1 M6" ? "T32 M6" : l)));
   });
 
   test("and there are no extra or missing lines", () => {

@@ -20,6 +20,14 @@
  *                                 M6 is not something to avoid: it parks the
  *                                 head, shows the bit number on the LED strip
  *                                 and re-probes Z, so no manual re-zero.
+ *   T32 / T25, not T1 / T2        the bit's fixed number from the shared parts
+ *                                 inventory (~/src/inventory/inventory.yaml,
+ *                                 via Tool.number in materials.ts), so the LED
+ *                                 strip names the holder's label. Up to 0.10.12
+ *                                 this wrote T1 (and T2 for the chamfer); the
+ *                                 load tests above were run with those.
+ *                                 media-knob's knob_pocket.py writes T32/T25
+ *                                 the same way and passes the checker.
  *   G4 P1                         dwell for the spindle to reach speed before
  *                                 the first cut.
  *   G28 then M02                  park, then end. M30 is inert on this
@@ -140,7 +148,7 @@ export function buildJob(req: JobRequest, opts: BuildOptions = {}): BuildResult 
       `${path.overhang > 0 ? `, overhang ${path.overhang.toFixed(2)} mm` : ""})`,
     `(${PATTERN_LABELS[path.pattern]}${path.mode === "finish" ? ", then a finishing pass along Y" : ""})`,
     `(${path.levels.length} pass${path.levels.length === 1 ? "" : "es"} at ${g(round(path.step, 3))} mm stepover, ~${(path.seconds / 60).toFixed(1)} min)`,
-    ...(chamfer ? [`(Then T2: ${g(chamfer.width)} mm chamfer round the top edge, 90deg chamfer bit)`] : []),
+    ...(chamfer ? [`(Then T${chamfer.profile.tool.number}: ${g(chamfer.width)} mm chamfer round the top edge, 90deg chamfer bit)`] : []),
     `(Generated ${stamp(now)} by cnc-facing ${VERSION})`,
     "",
     ...reachCheckComment(req),
@@ -148,10 +156,10 @@ export function buildJob(req: JobRequest, opts: BuildOptions = {}): BuildResult 
     "G90 G21",
     ";@MKR|TOOLPATH_START|toolpath_number=1",
     "",
-    `; T1-${tool.name} - FACING`,
+    `; T${tool.number}-${tool.name} - FACING`,
     "",
     "M331",
-    "T1 M6",
+    `T${tool.number} M6`,
     `G0 Z${g(SAFE_Z)}`,
     `S${material.rpm} M3`,
     "G4 P1",

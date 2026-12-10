@@ -27,8 +27,14 @@ bun run typecheck
   MDI corner walk (the "reach" check) so the laser can be used to confirm the
   stock position before cutting.
 - **Bits**: one bit, the 3.175 × 12mm single flute (Metal series), with
-  Makera's published speeds and feeds. Chamfer and fly-cutter options exist;
-  the checker also knows Makera's table for other bits.
+  Makera's published speeds and feeds, and a chamfer option. A fly cutter is
+  postponed: the fine-finish mode's finishing pass covers what it was for. The
+  checker also knows Makera's table for other bits.
+- **Tool numbers**: each bit is changed to by its fixed number from the
+  workshop's parts inventory, not T1/T2: `T32 M6` for the 3.175 × 12mm single
+  flute, `T25 M6` for the 90° chamfer bit. The same numbers go in the header's
+  `TOOL` and `TOOLPATH` lines, so the LED strip shows the number on the bit's
+  holder. They live on the tool definitions in `src/materials.ts`.
 - **Check a file** (`/#check`): reports Fail / Silent / Warning / Note findings
   for an uploaded `.nc` and draws its toolpath. Nothing is stored. It checks
   that a file is valid Z1 code *within the parameters this project has tested*,

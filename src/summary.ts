@@ -51,6 +51,8 @@ export interface Summary {
     readonly rotated: boolean;
   } | null;
   readonly tool: string;
+  /** The bit's fixed inventory number, as in `T<n> M6` (materials.ts, Tool.number). */
+  readonly toolNumber: number;
   readonly toolId: string;
   /** True when the feeds are reasoned rather than published. The UI says so. */
   readonly derived: boolean;
@@ -73,11 +75,12 @@ export interface Summary {
   /** How far inside the block the laser trace sits: the tool-centre inset. */
   readonly laserInset: number;
   readonly sweptArea: { x: [number, number]; y: [number, number] };
-  /** The T2 chamfer pass, when there is one. */
+  /** The chamfer pass (T25), when there is one. */
   readonly chamfer: {
     readonly width: number;
     readonly laps: number;
     readonly tool: string;
+    readonly toolNumber: number;
     readonly rpm: number;
     readonly feed: number;
     readonly plunge: number;
@@ -146,7 +149,7 @@ export function summarise(path: FacingPath, stock: StockDeclaration, chamfer: Ch
   if (chamfer) {
     warnings.push({
       level: "note",
-      text: `Stops after facing for T2, the 90° chamfer bit. It re-probes Z.`,
+      text: `Stops after facing for T${chamfer.profile.tool.number}, the 90° chamfer bit. It re-probes Z.`,
     });
   }
 
@@ -173,6 +176,7 @@ export function summarise(path: FacingPath, stock: StockDeclaration, chamfer: Ch
         }
       : null,
     tool: m.tool.name,
+    toolNumber: m.tool.number,
     toolId: m.id,
     derived: m.derived,
     rpm: m.rpm,
@@ -198,6 +202,7 @@ export function summarise(path: FacingPath, stock: StockDeclaration, chamfer: Ch
           width: chamfer.width,
           laps: chamfer.laps.length,
           tool: chamfer.profile.tool.name,
+          toolNumber: chamfer.profile.tool.number,
           rpm: chamfer.profile.rpm,
           feed: chamfer.profile.feed,
           plunge: chamfer.profile.plunge,

@@ -63,7 +63,7 @@ describe("this app's own output", () => {
     // `+ 0` folds -0 into 0: x0 is r - r computed in floating point.
     expect([c.x0, c.x1, c.y0, c.y1].map((v) => Number(v.toFixed(2)) + 0)).toEqual([0, 80, -60, 0]);
     expect(r.stats.zMin).toBe(-0.3);
-    expect(r.stats.toolChanges).toEqual([1]);
+    expect(r.stats.toolChanges).toEqual([32]);
     expect(r.stats.thumbnail).toEqual({ present: true, width: 800, height: 600 });
     expect(r.stats.yDirection).toBe("negative");
   });
@@ -119,14 +119,14 @@ describe("line endings and modal motion are not asserted as failures", () => {
 
 describe("one thing broken", () => {
   test("T and M6 on separate lines fails", () => {
-    const r = mutate(replace("T1 M6", "T1\nM6"));
+    const r = mutate(replace("T32 M6", "T32\nM6"));
     expect(r.verdict).toBe("fail");
     expect(r.findings.find((f) => f.code === "m6-split")!.count).toBe(2);
   });
 
-  test("M6 T1 is silent: it cuts, but the preview is blank and the trace goes only to the origin", () => {
+  test("M6 T<n> is silent: it cuts, but the preview is blank and the trace goes only to the origin", () => {
     // Load tests 05 and 31 (2026-09-24). The firmware runs either order.
-    const r = mutate(replace("T1 M6", "M6 T1"));
+    const r = mutate(replace("T32 M6", "M6 T32"));
     expect(r.verdict).toBe("silent");
     expect(codes(r, "silent")).toEqual(["m6-word-order"]);
     expect(codes(r)).not.toContain("layout");
@@ -307,7 +307,7 @@ describe("the bits, against Makera's table", () => {
   test("this app's jobs sit exactly on Makera's figures", () => {
     for (const material of MATERIAL_IDS) {
       const r = checkGcode(writeGcode(generated({ material, depth: material === "brass" ? 0.1 : 0.2 })), "job.nc");
-      const b = bit(r);
+      const b = bit(r, 32);
       expect(b.bit).toBe("3.175*12mm Flat End(Metal)");
       expect(b.over).toEqual({});
       expect(b.used.feed).toBe(b.published!.feed);

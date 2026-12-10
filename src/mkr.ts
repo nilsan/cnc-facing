@@ -81,7 +81,7 @@ export function mkrHeader(opts: {
   camVersion: string;
   toolpathName: string;
   /**
-   * The chamfer as T2, when there is one. Two TOOL lines, then TIME, then two
+   * The chamfer as a second tool (T25), when there is one. Two TOOL lines, then TIME, then two
    * TOOLPATH lines: the order the multi-tool PCB headers here have run with.
    */
   chamfer?: ChamferPlan | null;
@@ -105,23 +105,35 @@ export function mkrHeader(opts: {
     `;@MKR|CAM|id=cnc-facing|name=cnc-facing|v=${opts.camVersion}`,
     ";@MKR|UNIT|value=mm",
     `;@MKR|MAXFEEDRATE|value=${MAX_FEEDRATE}`,
-    `;@MKR|TOOL|number=1|id=|name=${tool.name} - FACING|type=${tool.type}` +
+    `;@MKR|TOOL|number=${tool.number}|id=|name=${tool.name} - FACING|type=${tool.type}` +
       `|sticklength=0|handlediameter=${g(tool.handleDiameter)}` +
       `|flutelength=${g(tool.fluteLength)}|diameter=${g(tool.diameter)}` +
       `|tipdiameter=${g(tool.diameter)}|cornerradius=0|angle=0|halfAngle=0`,
     ...(opts.chamfer ? [chamferToolLine(opts.chamfer)] : []),
     `;@MKR|TIME|seconds=${(path.seconds + (opts.chamfer?.seconds ?? 0)).toFixed(2)}`,
-    `;@MKR|TOOLPATH|number=1|tool_number=1|name=[T1]${opts.toolpathName}`,
-    ...(opts.chamfer ? [`;@MKR|TOOLPATH|number=2|tool_number=2|name=[T2]Chamfer ${g(opts.chamfer.width)}mm`] : []),
+    `;@MKR|TOOLPATH|number=1|tool_number=${tool.number}|name=[T${tool.number}]${opts.toolpathName}`,
+    ...(opts.chamfer ? [chamferToolpathLine(opts.chamfer)] : []),
     ";@MKR|END",
     "",
   ];
 }
 
-/** T2's line, in the V-bit form the PCB headers use: tip, and the half angle. */
+/**
+ * Tool numbers are the bits' fixed inventory numbers (materials.ts, `Tool.number`),
+ * not 1 and 2. TOOLPATH's own `number=` stays the job's sequence, 1 then 2,
+ * pairing with `toolpath_number=` on the TOOLPATH_START lines; only `tool_number=`
+ * and the `[T<n>]` in the name follow the bit. media-knob's knob_pocket.py writes
+ * T32/T25 the same way and passed the checker.
+ */
+function chamferToolpathLine(c: ChamferPlan): string {
+  const n = c.profile.tool.number;
+  return `;@MKR|TOOLPATH|number=2|tool_number=${n}|name=[T${n}]Chamfer ${g(c.width)}mm`;
+}
+
+/** The chamfer bit's line, in the V-bit form the PCB headers use: tip, and the half angle. */
 function chamferToolLine(c: ChamferPlan): string {
   const t = c.profile.tool;
-  return `;@MKR|TOOL|number=2|id=|name=${t.name} - CHAMFER|type=${t.type}` +
+  return `;@MKR|TOOL|number=${t.number}|id=|name=${t.name} - CHAMFER|type=${t.type}` +
     `|sticklength=0|handlediameter=${g(t.handleDiameter)}` +
     `|flutelength=${g(t.fluteLength)}|diameter=${g(t.diameter)}` +
     `|tipdiameter=${g(t.tipDiameter)}|cornerradius=0|angle=0|halfAngle=${g(t.halfAngle)}`;

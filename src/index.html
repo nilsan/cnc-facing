@@ -368,7 +368,7 @@ function renderTools(keep) {
   $("tools").hidden = only;
   $("toollabel").textContent = only ? "Bit to fit" : "Bit in the collet";
   $("onlytool").hidden = !only;
-  $("onlytool").textContent = only ? tools[0].tool : "";
+  $("onlytool").textContent = only ? `T${tools[0].number} ${tools[0].tool}` : "";
 }
 
 const MODE_NOTE = {
@@ -393,7 +393,7 @@ function syncOverhang() {
   form.chamfer.disabled = !whole || !form.chamferOn.checked;
   $("chamfernote").textContent = !whole
     ? "Needs Overhang."
-    : form.chamferOn.checked ? "After facing, stops for T2: the 90° chamfer bit." : "";
+    : form.chamferOn.checked ? `After facing, stops for T${MATS[form.material.value].chamferNumber}: the 90° chamfer bit.` : "";
   $("overhangnote").textContent = form.overhang.checked
     ? `Cutter runs ${r} mm past every edge: clean edges, square corners. Laser traces the block outline.`
     : `Faces only this rectangle. Laser box sits ${r} mm inside it; that is correct.`;
@@ -462,7 +462,7 @@ function renderOk(d) {
     (s.finish ? "Shown: the finishing pass." : "Shown: one level.");
   $("spec").innerHTML = [
     ["Pattern", s.finish ? "Serpentine X, then a finishing pass along Y" : s.patternLabel],
-    ["Tool", s.tool + (s.derived ? ' <span class="derived">derived feeds</span>' : "")],
+    ["Tool", `T${s.toolNumber} ${s.tool}` + (s.derived ? ' <span class="derived">derived feeds</span>' : "")],
     ["Spindle", `${s.rpm} rpm`],
     ["Feed / plunge", `${s.feed} / ${s.plunge} mm/min`],
     ["Stepover", `${s.stepoverMm.toFixed(3)} mm <small>(${s.stepoverPct}% of ${s.tool.split("*")[0]}mm)</small>`],
@@ -479,7 +479,7 @@ function renderOk(d) {
       `<small>(${(s.passDepths.at(-1) - s.finish.allowance).toFixed(3)} → ${s.passDepths.at(-1).toFixed(3)})</small>, ` +
       `${s.finish.rotated ? "along Y, " : ""}${s.finish.stepoverMm.toFixed(2)} mm step`]] : []),
     ...(s.chamfer ? [["Chamfer",
-      `${s.chamfer.width} mm, T2 ${s.chamfer.tool} <small>(${s.chamfer.laps} lap${s.chamfer.laps > 1 ? "s" : ""} at ${s.chamfer.feed} mm/min, ${s.chamfer.rpm} rpm)</small>`]] : []),
+      `${s.chamfer.width} mm, T${s.chamfer.toolNumber} ${s.chamfer.tool} <small>(${s.chamfer.laps} lap${s.chamfer.laps > 1 ? "s" : ""} at ${s.chamfer.feed} mm/min, ${s.chamfer.rpm} rpm)</small>`]] : []),
     ["Cutting length", `${Math.round(s.cutLengthMm)} mm`],
     ["Estimated time", `<strong>${duration(s.minutes)}</strong>`],
     ["Declared stock", `${s.stock.length} × ${s.stock.width} × ${s.stock.height} mm`],

@@ -32,6 +32,16 @@
  */
 
 export interface Tool {
+  /**
+   * The bit's fixed tool number: what `T<n> M6` lights on the LED strip and what
+   * the header's TOOL and TOOLPATH lines carry. Not a per-file sequence (T1, T2):
+   * every bit on the shelf has one number for good, set in the shared parts
+   * inventory (~/src/inventory/inventory.yaml, its `tools:` field; tens digit =
+   * group, 2x corn and chamfer, 3x single flute Metal), so the label on the
+   * holder, MakeraCAM and every generator here agree. Numbers are never reused.
+   * Take a new bit's number from there; never make one up here.
+   */
+  readonly number: number;
   /** Makera's own naming, diameter*flutelength; goes verbatim into `;@MKR|TOOL|name=`. */
   readonly name: string;
   /** `;@MKR|TOOL|type=` -- one of Makera's tool-type words. */
@@ -97,6 +107,8 @@ export interface ChamferTool extends Tool {
  * 0.1mm tip to the 3.175 shank at 45°, about 1.5mm tall.
  */
 export const CHAMFER_90: ChamferTool = {
+  /** T25 in the inventory (bit-chamfer-90). Emitted as T2 up to 0.10.12. */
+  number: 25,
   name: "3.175*0.1mm*90deg Chamfer",
   type: "Engraving",
   diameter: 3.175,
@@ -149,6 +161,8 @@ export const MAX_FEEDRATE = 1200;
  * the same tool it has seen on every faced job so far.
  */
 const FLAT_3175: Tool = {
+  /** T32 in the inventory (bit-single-flute-metal). Emitted as T1 up to 0.10.12. */
+  number: 32,
   name: "3.175*12mm Flat End",
   type: "Flat End",
   diameter: 3.175,

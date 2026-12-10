@@ -149,8 +149,7 @@ export interface CheckReport {
 const RAPID_FEED = 1000;
 
 /**
- * The Z1's spindle, per Makera's published figures: 0-13,000 rpm (README, "Fly
- * cutters"). What the controller does with an S above it is not recorded.
+ * The Z1's spindle, per Makera's published figures: 0-13,000 rpm. What the controller does with an S above it is not recorded.
  */
 const SPINDLE_MAX = 13000;
 

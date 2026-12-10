@@ -270,11 +270,14 @@ const server = Bun.serve({
         label: MATERIALS[id].label,
         finishAllowance: MATERIALS[id].finishAllowance,
         defaultDepth: MATERIALS[id].defaultDepth,
+        chamferNumber: MATERIALS[id].chamfer.tool.number,
         tools: MATERIALS[id].tools.map((t) => ({
           id: t.id,
           // "3.175mm" -- what the form shows, and what goes in the collet.
           label: `${t.tool.diameter}mm`,
           tool: t.tool.name,
+          // The bit's fixed inventory number (materials.ts, Tool.number).
+          number: t.tool.number,
           rpm: t.rpm,
           feed: t.feed,
           plunge: t.plunge,

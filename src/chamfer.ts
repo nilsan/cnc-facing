@@ -85,11 +85,12 @@ export function planChamfer(opts: {
 const f3 = (v: number) => (Object.is(v, -0) ? 0 : v).toFixed(3);
 
 /**
- * The chamfer section of the file: stop, change to T2, spin up, then the laps.
+ * The chamfer section of the file: stop, change to the chamfer bit (T25, its
+ * inventory number; see materials.ts), spin up, then the laps.
  * Starts right after the facing body has lifted to SAFE_Z, and ends down in
  * the cut; gcode.ts's trailer lifts, stops and parks as it always has.
  *
- * `G0 Z5`, `M5`, then `T2 M6` on ONE line: the order used at a
+ * `G0 Z5`, `M5`, then `T25 M6` on ONE line: the order used at a
  * bit change and every multi-tool PCB file here has run with.
  */
 export function chamferBody(plan: ChamferPlan): string[] {
@@ -99,9 +100,9 @@ export function chamferBody(plan: ChamferPlan): string[] {
     "M5",
     ";@MKR|TOOLPATH_START|toolpath_number=2",
     "",
-    `; T2-${profile.tool.name} - CHAMFER`,
+    `; T${profile.tool.number}-${profile.tool.name} - CHAMFER`,
     "",
-    "T2 M6",
+    `T${profile.tool.number} M6`,
     `G0 Z${g(SAFE_Z)}`,
     `S${profile.rpm} M3`,
     "G4 P1",
