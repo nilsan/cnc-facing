@@ -297,14 +297,6 @@ const server = Bun.serve({
   fetch: guard(() => new Response("Not found", { status: 404 })),
 });
 
-const urls = reachableOn(ALLOW, networkInterfaces()).map((a) => `http://${a}:${server.port}`);
-console.log(`cnc-facing ${VERSION} listening on ${HOST}:${server.port}`);
-console.log(`  reachable from: ${ALLOW.map((c) => c.text).join(", ")}`);
-for (const u of urls) console.log(`  ${u}`);
-if (!urls.length) {
-  console.log("  (no local IPv4 address is inside the allowlist — check CNC_FACING_ALLOW)");
-}
-
 // Docker stops a container with SIGTERM. In the image bun is PID 1, and the
 // kernel gives PID 1 no default signal actions: without this handler SIGTERM
 // is ignored and Docker SIGKILLs the server after its 10 s grace period.
@@ -315,3 +307,14 @@ function shutdown(signal: string): void {
 }
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
+// Installed BEFORE the "listening" line: that line is the readiness signal
+// (the shutdown test waits for it), and a SIGTERM that arrived in between
+// killed the process with 143 on a fast CI runner (0.11.0's first build).
+
+const urls = reachableOn(ALLOW, networkInterfaces()).map((a) => `http://${a}:${server.port}`);
+console.log(`cnc-facing ${VERSION} listening on ${HOST}:${server.port}`);
+console.log(`  reachable from: ${ALLOW.map((c) => c.text).join(", ")}`);
+for (const u of urls) console.log(`  ${u}`);
+if (!urls.length) {
+  console.log("  (no local IPv4 address is inside the allowlist — check CNC_FACING_ALLOW)");
+}
