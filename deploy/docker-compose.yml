@@ -1,13 +1,17 @@
 ---
 # facing.nottseter.no on bf.nottseter.no. Pulls the image built by
-# .github/workflows/build.yml; never builds on the host. Pin a commit with
-# FACING_VERSION=<short-sha>. Joins the mett project's network so its Caddy can
-# reach it by name; the site block lives in mett-deploy/docker/Caddyfile.
+# .github/workflows/build.yml; never builds on the host. Komodo polls the
+# registry and redeploys when :latest changes. The tag is written out, not
+# ${VAR:-latest}: Komodo compares the image string unexpanded, so with a
+# variable it never saw an update. Pin a commit by writing its short SHA here
+# (ghcr.io/nilsan/cnc-facing:<short-sha>). Joins the mett project's network
+# so its Caddy can reach it by name; the site block lives in
+# mett-deploy/docker/Caddyfile.
 name: facing
 
 services:
   facing:
-    image: ghcr.io/nilsan/cnc-facing:${FACING_VERSION:-latest}
+    image: ghcr.io/nilsan/cnc-facing:latest
     mem_limit: 256m
     cpus: 0.5
     restart: unless-stopped
